@@ -1,5 +1,11 @@
 # 💧 WaterWise
 
+## Live Application
+
+🌐 **[Launch WaterWise](https://waterwise-decision-support.streamlit.app/)**
+
+WaterWise is deployed on Streamlit Community Cloud.
+
 WaterWise is a multi-user web application for exploring outdoor water-conservation scenarios.
 
 Users can compare current watering assumptions with proposed scenarios, estimate modeled water-use changes, explore sensitivity, rank conservation actions based on personal priorities, and securely save and compare scenarios.
@@ -47,3 +53,13 @@ landscape area (ft²)
 × 0.623
 × watering events per week
 × number of weeks
+
+## Status
+
+WaterWise is deployed and available as a live web application.
+
+Core functionality includes multi-user authentication, scenario modeling,
+sensitivity analysis, decision-support ranking, cloud persistence,
+scenario comparison, insights, and user-specific data isolation.
+
+Password-recovery completion is currently being finalized.

@@ -474,7 +474,10 @@ and build your personal scenario history.
                     f"Sign in failed: {exc}"
                 )
             st.markdown("#### Forgot your password?")
-
+            st.caption(
+    "Password recovery is currently being finalized. "
+    "Contact the application administrator if you need account access."
+)
         reset_email = st.text_input(
             "Email for password reset",
             key="reset_email",
@@ -485,6 +488,8 @@ and build your personal scenario history.
             "Send password reset email",
             key="reset_password_button",
             use_container_width=True,
+            disabled=True,
+
         ):
 
             try:

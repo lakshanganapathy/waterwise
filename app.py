@@ -25,6 +25,7 @@ from waterwise.sensitivity import water_use_sensitivity
 from waterwise.auth import (
     get_current_user,
     get_current_user_id,
+    reset_password_request,
     sign_in,
     sign_out,
     sign_up,
@@ -35,6 +36,8 @@ from waterwise.scenarios import (
     get_scenario,
     list_scenarios,
     save_scenario,
+    scenario_name_exists,
+
 )
 
 from waterwise.insights import (
@@ -470,7 +473,37 @@ and build your personal scenario history.
                 st.error(
                     f"Sign in failed: {exc}"
                 )
+            st.markdown("#### Forgot your password?")
 
+        reset_email = st.text_input(
+            "Email for password reset",
+            key="reset_email",
+            placeholder="Enter your account email",
+        )
+
+        if st.button(
+            "Send password reset email",
+            key="reset_password_button",
+            use_container_width=True,
+        ):
+
+            try:
+                reset_password_request(
+                    reset_email
+                )
+
+                st.success(
+                    "If an account exists for that email, "
+                    "a password-reset message has been sent."
+                )
+
+            except ValueError as exc:
+                st.warning(str(exc))
+
+            except Exception as exc:
+                st.error(
+                         f"Password reset error: {exc}"
+                )
     # -----------------------------------------------------
     # CREATE ACCOUNT
     # -----------------------------------------------------
@@ -533,8 +566,8 @@ and build your personal scenario history.
                 except Exception as exc:
 
                     st.error(
-                        f"Account creation failed: {exc}"
-                    )
+                    f"Account creation failed: {exc}"
+                )
 
     st.stop()
 
@@ -596,6 +629,8 @@ if "analysis" not in st.session_state:
 
 if "selected_scenario" not in st.session_state:
     st.session_state.selected_scenario = None
+if "scenario_pending_delete" not in st.session_state:
+    st.session_state.scenario_pending_delete = None
 if "pending_scenario_reuse" not in st.session_state:
     st.session_state.pending_scenario_reuse = None
 
@@ -898,18 +933,33 @@ Change the assumptions you want to investigate.
         type="primary",
         use_container_width=True,
     )
-
     if analyze:
 
-        if total_weight == 0:
+        if area_ft2 <= 0:
+            st.error(
+                "Landscape area must be greater than zero."
+            )
 
+        elif baseline_depth <= 0:
+            st.error(
+                "Baseline application depth must be greater than zero."
+            )
+
+        elif baseline_frequency <= 0:
+            st.error(
+                "Baseline watering frequency must be greater than zero."
+            )
+
+        elif total_weight == 0:
             st.error(
                 "Set at least one conservation priority above zero."
             )
 
-        else:
+                
 
-            comparison = compare_scenarios(
+    else:
+
+        comparison = compare_scenarios(
                 area_ft2=area_ft2,
                 baseline_depth_inches=baseline_depth,
                 baseline_events_per_week=baseline_frequency,
@@ -918,7 +968,7 @@ Change the assumptions you want to investigate.
                 weeks=weeks,
             )
 
-            sensitivity = water_use_sensitivity(
+        sensitivity = water_use_sensitivity(
                 area_ft2=area_ft2,
                 central_depth_inches=scenario_depth,
                 events_per_week=scenario_frequency,
@@ -926,7 +976,7 @@ Change the assumptions you want to investigate.
                 variation=0.20,
             )
 
-            actions = {
+        actions = {
                 "Reduce watering frequency": {
                     "water_reduction": 0.80,
                     "cost": 1.00,
@@ -944,18 +994,18 @@ Change the assumptions you want to investigate.
                 },
             }
 
-            weights = {
+        weights = {
                 "water_reduction": water_weight,
                 "cost": cost_weight,
                 "plant_health": plant_health_weight,
             }
 
-            ranking = rank_actions(
+        ranking = rank_actions(
                 actions,
                 weights,
             )
 
-            st.session_state.analysis = {
+        st.session_state.analysis = {
                 "area_ft2": area_ft2,
                 "landscape_type": landscape_type,
                 "weeks": weeks,
@@ -975,7 +1025,7 @@ Change the assumptions you want to investigate.
                 "ranking": ranking,
             }
 
-            st.success(
+        st.success(
                 "Scenario analyzed. Open the Results tab to review it."
             )
 
@@ -1239,6 +1289,14 @@ Analyze scenario. Your results will appear here.
                 elif not scenario_name.strip():
                     st.warning(
                         "Enter a name for this scenario."
+                    )
+
+                elif scenario_name_exists(
+                    scenario_name
+                ):
+                    st.warning(
+                        f"A scenario named '{scenario_name.strip()}' "
+                        "already exists. Choose a different name."
                     )
 
                 else:
@@ -1946,11 +2004,6 @@ Saved {created_at[:10] if created_at else "—"}
                         st.error(
                             f"Scenario could not be opened: {exc}"
                         )
-
-            # ---------------------------------------------
-            # DELETE SAVED SCENARIO
-            # ---------------------------------------------
-
             with action_col2:
 
                 if st.button(
@@ -1958,33 +2011,74 @@ Saved {created_at[:10] if created_at else "—"}
                     key=f"delete_scenario_{scenario_id}",
                     use_container_width=True,
                 ):
+                    st.session_state.scenario_pending_delete = scenario_id
+                    st.rerun()
 
-                    try:
-                        deleted = delete_scenario(
-                            scenario_id
-                        )
+            # ---------------------------------------------
+            # DELETE CONFIRMATION
+            # ---------------------------------------------
 
-                        if deleted:
-                            st.success(
-                                f"Deleted '{scenario_name}'."
+            if (
+                st.session_state.scenario_pending_delete
+                == scenario_id
+            ):
+
+                st.warning(
+                    f"Delete '{scenario_name}'? "
+                    "This action cannot be undone."
+                )
+
+                confirm_col1, confirm_col2 = st.columns(2)
+
+                with confirm_col1:
+
+                    if st.button(
+                        "Cancel",
+                        key=f"cancel_delete_{scenario_id}",
+                        use_container_width=True,
+                    ):
+                        st.session_state.scenario_pending_delete = None
+                        st.rerun()
+
+                with confirm_col2:
+
+                    if st.button(
+                        "Yes, delete",
+                        key=f"confirm_delete_{scenario_id}",
+                        type="primary",
+                        use_container_width=True,
+                    ):
+
+                        try:
+                            deleted = delete_scenario(
+                                scenario_id
                             )
 
-                            st.rerun()
+                            if deleted:
+                                st.session_state.scenario_pending_delete = None
 
-                        else:
+                                if (
+                                    st.session_state.selected_scenario
+                                    is not None
+                                    and st.session_state.selected_scenario.get("id")
+                                    == scenario_id
+                                ):
+                                    st.session_state.selected_scenario = None
+
+                                st.rerun()
+
+                            else:
+                                st.error(
+                                    "Scenario could not be deleted."
+                                )
+
+                        except Exception as exc:
                             st.error(
-                                "Scenario could not be deleted."
+                                f"Scenario could not be deleted: {exc}"
                             )
-
-                    except Exception as exc:
-                        st.error(
-                            f"Scenario could not be deleted: {exc}"
-                        )
 
             st.divider()
-
-
-
+            
 # =========================================================
 # TAB 4 — METHOD & LIMITATIONS
 # =========================================================

@@ -131,3 +131,26 @@ def delete_scenario(
     )
 
     return bool(response.data)
+
+def scenario_name_exists(
+    scenario_name: str,
+) -> bool:
+    """Check whether the signed-in user already has this scenario name."""
+
+    if not scenario_name.strip():
+        return False
+
+    supabase = get_supabase_client()
+
+    response = (
+        supabase.table("scenarios")
+        .select("id")
+        .ilike(
+            "scenario_name",
+            scenario_name.strip(),
+        )
+        .limit(1)
+        .execute()
+    )
+
+    return bool(response.data)

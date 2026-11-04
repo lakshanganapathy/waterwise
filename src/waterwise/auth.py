@@ -103,6 +103,6 @@ def reset_password_request(
     supabase.auth.reset_password_email(
         email.strip(),
         options={
-            "redirect_to": "http://localhost:8501",
+            "redirect_to": "https://waterwise-decision-support.streamlit.app",
         },
     )

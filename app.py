@@ -997,18 +997,21 @@ Change the assumptions you want to investigate.
                     "cost": 0.30,
                     "plant_health": 0.85,
                 },
-            }
+                }
 
         weights = {
                 "water_reduction": water_weight,
                 "cost": cost_weight,
                 "plant_health": plant_health_weight,
-            }
-
-        ranking = rank_actions(
-                actions,
-                weights,
-            )
+                  }
+        if total_weight > 0:
+            ranking = rank_actions(
+                 actions,
+                 weights,
+                 )
+        else:
+             ranking = []
+        
 
         st.session_state.analysis = {
                 "area_ft2": area_ft2,
@@ -1028,11 +1031,11 @@ Change the assumptions you want to investigate.
                 "comparison": comparison,
                 "sensitivity": sensitivity,
                 "ranking": ranking,
-            }
+                                       }
 
         st.success(
                 "Scenario analyzed. Open the Results tab to review it."
-            )
+                  )
 
 
 # =========================================================

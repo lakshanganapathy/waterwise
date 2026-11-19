@@ -6,7 +6,7 @@
 
 WaterWise is deployed on Streamlit Community Cloud.
 
-WaterWise is a multi-user web application for exploring outdoor water-conservation scenarios.
+WaterWise is a multi-user web application for exploring outdoor water-conservation scenarios. Anyone can use the planner, view results, and download a CSV without an account. An account is required only to save scenarios and access personal history.
 
 Users can compare current watering assumptions with proposed scenarios, estimate modeled water-use changes, explore sensitivity, rank conservation actions based on personal priorities, and securely save and compare scenarios.
 ## Application Preview
@@ -42,9 +42,10 @@ WaterWise documents its calculation method, assumptions, sensitivity approach, a
 - ±20% sensitivity analysis
 - Multi-criteria conservation-action ranking
 - Interpretive insights and cautions
+- No-login demo access to planning, results, and CSV export
 - User registration and authentication
 - Email verification
-- Password-recovery support
+- Password recovery is not yet available
 - Cloud scenario storage
 - Personal scenario history
 - Open and reuse saved scenarios
@@ -86,4 +87,4 @@ Core functionality includes multi-user authentication, scenario modeling,
 sensitivity analysis, decision-support ranking, cloud persistence,
 scenario comparison, insights, and user-specific data isolation.
 
-Password-recovery completion is currently being finalized.
+Password recovery is not enabled in this release.

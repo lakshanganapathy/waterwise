@@ -23,9 +23,7 @@ from waterwise.scoring import rank_actions
 from waterwise.sensitivity import water_use_sensitivity
 #from waterwise.scenarios import save_scenario
 from waterwise.auth import (
-    get_current_user,
     get_current_user_id,
-    reset_password_request,
     sign_in,
     sign_out,
     sign_up,
@@ -395,186 +393,57 @@ if "authenticated_user" not in st.session_state:
 
 
 if st.session_state.authenticated_user is None:
-
-    st.markdown(
-        """
-<div class="ww-hero">
-<div class="ww-eyebrow">ARIZONA · OUTDOOR WATER DECISION SUPPORT</div>
-<div class="ww-hero-title">💧 WaterWise</div>
-<p class="ww-hero-copy">
-Sign in to plan water-conservation scenarios, save your analyses,
-and build your personal scenario history.
-</p>
-</div>
-""",
-        unsafe_allow_html=True,
+    st.info(
+        "Demo mode: plan scenarios, review results, and download a CSV "
+        "without an account. Sign in only to save scenarios and view history."
     )
 
-    login_tab, signup_tab = st.tabs(
-        [
-            "Sign in",
-            "Create account",
-        ]
-    )
+    with st.expander("Sign in or create an account"):
+        login_tab, signup_tab = st.tabs(["Sign in", "Create account"])
 
-    # -----------------------------------------------------
-    # SIGN IN
-    # -----------------------------------------------------
-
-    with login_tab:
-
-        st.subheader("Welcome back")
-
-        login_email = st.text_input(
-            "Email",
-            key="login_email",
-        )
-
-        login_password = st.text_input(
-            "Password",
-            type="password",
-            key="login_password",
-        )
-
-        if st.button(
-            "Sign in",
-            type="primary",
-            use_container_width=True,
-            key="signin_button",
-        ):
-
-            try:
-
-                response = sign_in(
-                    login_email,
-                    login_password,
-                )
-
-                if response.user is not None:
-
-                    st.session_state.authenticated_user = (
-                        response.user
-                    )
-
-                    st.success(
-                        "Signed in successfully."
-                    )
-
-                    st.rerun()
-
-                else:
-
-                    st.error(
-                        "Unable to sign in."
-                    )
-
-            except Exception as exc:
-
-                st.error(
-                    f"Sign in failed: {exc}"
-                )
-            st.markdown("#### Forgot your password?")
-            st.caption(
-    "Password recovery is currently being finalized. "
-    "Contact the application administrator if you need account access."
-)
-        reset_email = st.text_input(
-            "Email for password reset",
-            key="reset_email",
-            placeholder="Enter your account email",
-        )
-
-        if st.button(
-            "Send password reset email",
-            key="reset_password_button",
-            use_container_width=True,
-            disabled=True,
-
-        ):
-
-            try:
-                reset_password_request(
-                    reset_email
-                )
-
-                st.success(
-                    "If an account exists for that email, "
-                    "a password-reset message has been sent."
-                )
-
-            except ValueError as exc:
-                st.warning(str(exc))
-
-            except Exception as exc:
-                st.error(
-                         f"Password reset error: {exc}"
-                )
-    # -----------------------------------------------------
-    # CREATE ACCOUNT
-    # -----------------------------------------------------
-
-    with signup_tab:
-
-        st.subheader("Create your WaterWise account")
-
-        signup_email = st.text_input(
-            "Email",
-            key="signup_email",
-        )
-
-        signup_password = st.text_input(
-            "Password",
-            type="password",
-            key="signup_password",
-        )
-
-        signup_confirm_password = st.text_input(
-            "Confirm password",
-            type="password",
-            key="signup_confirm_password",
-        )
-
-        if st.button(
-            "Create account",
-            use_container_width=True,
-            key="signup_button",
-        ):
-
-            if signup_password != signup_confirm_password:
-
-                st.error(
-                    "Passwords do not match."
-                )
-
-            else:
-
+        with login_tab:
+            login_email = st.text_input("Email", key="login_email")
+            login_password = st.text_input(
+                "Password", type="password", key="login_password"
+            )
+            if st.button("Sign in", type="primary", key="signin_button"):
                 try:
-
-                    response = sign_up(
-                        signup_email,
-                        signup_password,
-                    )
-
+                    response = sign_in(login_email, login_password)
                     if response.user is not None:
-
-                        st.success(
-                            "Account created. Check your email "
-                            "and confirm your address before signing in."
-                        )
-
-                    else:
-
-                        st.error(
-                            "Unable to create the account."
-                        )
-
+                        st.session_state.authenticated_user = response.user
+                        st.rerun()
+                    st.error("Unable to sign in.")
                 except Exception as exc:
+                    st.error(f"Sign in failed: {exc}")
 
-                    st.error(
-                    f"Account creation failed: {exc}"
-                )
+            st.caption(
+                "Password recovery is not available yet. Contact the "
+                "WaterWise administrator if you need help accessing an account."
+            )
 
-    st.stop()
+        with signup_tab:
+            signup_email = st.text_input("Email", key="signup_email")
+            signup_password = st.text_input(
+                "Password", type="password", key="signup_password"
+            )
+            signup_confirm_password = st.text_input(
+                "Confirm password", type="password", key="signup_confirm_password"
+            )
+            if st.button("Create account", key="signup_button"):
+                if signup_password != signup_confirm_password:
+                    st.error("Passwords do not match.")
+                else:
+                    try:
+                        response = sign_up(signup_email, signup_password)
+                        if response.user is not None:
+                            st.success(
+                                "Account created. Check your email and confirm "
+                                "your address before signing in."
+                            )
+                        else:
+                            st.error("Unable to create the account.")
+                    except Exception as exc:
+                        st.error(f"Account creation failed: {exc}")
 
 # =========================================================
 # HERO
@@ -602,28 +471,19 @@ st.info(
 )
 user = st.session_state.authenticated_user
 
-account_col1, account_col2 = st.columns(
-    [5, 1]
-)
-
-with account_col1:
-    st.caption(
-        f"Signed in as {user.email}"
-    )
-
-with account_col2:
-
-    if st.button(
-        "Sign out",
-        use_container_width=True,
-    ):
-
-        try:
-            sign_out()
-        finally:
-            st.session_state.authenticated_user = None
-            st.session_state.analysis = None
-            st.rerun()
+if user is not None:
+    account_col1, account_col2 = st.columns([5, 1])
+    with account_col1:
+        st.caption(f"Signed in as {user.email}")
+    with account_col2:
+        if st.button("Sign out"):
+            try:
+                sign_out()
+            finally:
+                st.session_state.authenticated_user = None
+                st.session_state.selected_scenario = None
+                st.session_state.analysis = None
+                st.rerun()
 
 # =========================================================
 # SESSION STATE
@@ -1261,68 +1121,54 @@ Analyze scenario. Your results will appear here.
         # SAVE SCENARIO TO CLOUD
         # -------------------------------------------------
 
-        st.markdown(
-            '<div class="ww-section-label">SAVE TO YOUR ACCOUNT</div>',
-            unsafe_allow_html=True,
-        )
+        if user is None:
+            st.info(
+                "Create an account or sign in above to save this scenario. "
+                "You can still use the planner and download its results here."
+            )
+        else:
+            st.markdown(
+                '<div class="ww-section-label">SAVE TO YOUR ACCOUNT</div>',
+                unsafe_allow_html=True,
+            )
+            st.subheader("Save this scenario")
+            st.write(
+                "Save this analysis to your WaterWise account "
+                "so you can review and compare it later."
+            )
+            scenario_name = st.text_input(
+                "Scenario name",
+                placeholder="Example: Backyard summer plan",
+                key="scenario_name",
+            )
 
-        st.subheader("Save this scenario")
-
-        st.write(
-            "Save this analysis to your WaterWise account "
-            "so you can review and compare it later."
-        )
-
-        scenario_name = st.text_input(
-            "Scenario name",
-            placeholder="Example: Backyard summer plan",
-            key="scenario_name",
-        )
-
-        if st.button(
-            "Save scenario",
-            use_container_width=True,
-            key="save_scenario_button",
-        ):
-
-            try:
-                user_id = get_current_user_id()
-
-                if user_id is None:
-                    st.error(
-                        "Your login session could not be verified. "
-                        "Please sign in again."
-                    )
-
-                elif not scenario_name.strip():
-                    st.warning(
-                        "Enter a name for this scenario."
-                    )
-
-                elif scenario_name_exists(
-                    scenario_name
-                ):
-                    st.warning(
-                        f"A scenario named '{scenario_name.strip()}' "
-                        "already exists. Choose a different name."
-                    )
-
-                else:
-                    saved_record = save_scenario(
-                        user_id=user_id,
-                        scenario_name=scenario_name,
-                        analysis=analysis,
-                    )
-
-                    st.success(
-                        f"'{saved_record['scenario_name']}' "
-                        "was saved to your WaterWise account."
-                    )
-
-            except Exception as exc:
-                st.error(
-                    f"Scenario could not be saved: {exc}"
-                )
+            if st.button("Save scenario", key="save_scenario_button"):
+                try:
+                    user_id = get_current_user_id()
+                    if user_id is None:
+                        st.error(
+                            "Your login session could not be verified. "
+                            "Please sign in again."
+                        )
+                    elif not scenario_name.strip():
+                        st.warning("Enter a name for this scenario.")
+                    elif scenario_name_exists(scenario_name):
+                        st.warning(
+                            f"A scenario named '{scenario_name.strip()}' "
+                            "already exists. Choose a different name."
+                        )
+                    else:
+                        saved_record = save_scenario(
+                            user_id=user_id,
+                            scenario_name=scenario_name,
+                            analysis=analysis,
+                        )
+                        st.success(
+                            f"'{saved_record['scenario_name']}' "
+                            "was saved to your WaterWise account."
+                        )
+                except Exception as exc:
+                    st.error(f"Scenario could not be saved: {exc}")
 
         st.divider()
         # -------------------------------------------------
@@ -1444,648 +1290,651 @@ Analyze scenario. Your results will appear here.
 # =========================================================
 
 with history_tab:
-
-    st.markdown(
-        '<div class="ww-section-label">YOUR SAVED ANALYSES</div>',
-        unsafe_allow_html=True,
-    )
-
-    st.subheader("My scenarios")
-
-    st.write(
-        "Review scenarios you have saved to your WaterWise account."
-    )
-    st.markdown(
-        '<div class="ww-section-label">COMPARE</div>',
-        unsafe_allow_html=True,
-    )
-
-    st.subheader("Compare saved scenarios")
-
-    st.caption(
-        "Select two saved analyses to compare their assumptions "
-        "and modeled results."
-    )
-    selected_scenario = st.session_state.get(
-        "selected_scenario"
-    )
-
-    if selected_scenario is not None:
-
-        st.markdown(
-            '<div class="ww-section-label">OPEN SCENARIO</div>',
-            unsafe_allow_html=True,
-        )
-
-        st.subheader(
-            selected_scenario["scenario_name"]
-        )
-
-        st.caption(
-            f"{selected_scenario['landscape_type']} · "
-            f"{selected_scenario['landscape_area_ft2']:,.0f} ft² · "
-            f"{selected_scenario['analysis_weeks']} weeks"
-        )
-
-        open_col1, open_col2 = st.columns(2)
-
-        with open_col1:
-            st.markdown("#### Current baseline")
-
-            st.metric(
-                "Modeled water use",
-                f"{selected_scenario['baseline_gallons']:,.0f} gal",
-            )
-
-            st.caption(
-                f"{selected_scenario['baseline_depth_inches']:.2f} "
-                "in/event · "
-                f"{selected_scenario['baseline_events_per_week']:.0f} "
-                "events/week"
-            )
-
-        with open_col2:
-            st.markdown("#### Proposed scenario")
-
-            st.metric(
-                "Modeled water use",
-                f"{selected_scenario['scenario_gallons']:,.0f} gal",
-            )
-
-            st.caption(
-                f"{selected_scenario['scenario_depth_inches']:.2f} "
-                "in/event · "
-                f"{selected_scenario['scenario_events_per_week']:.0f} "
-                "events/week"
-            )
-
-        st.markdown("#### Modeled change")
-
-        percentage = selected_scenario.get(
-            "percentage_change"
-        )
-
-        difference = selected_scenario.get(
-            "modeled_difference_gallons"
-        )
-
-        change_col1, change_col2 = st.columns(2)
-
-        with change_col1:
-            st.metric(
-                "Difference",
-                f"{difference:,.0f} gal",
-            )
-
-        with change_col2:
-            if percentage is not None:
-                st.metric(
-                    "Percentage change",
-                    f"{percentage:.1f}%",
-                )
-
-        st.markdown("#### Scenario sensitivity")
-
-        sensitivity_col1, sensitivity_col2, sensitivity_col3 = (
-            st.columns(3)
-        )
-
-        with sensitivity_col1:
-            st.metric(
-                "Low",
-                f"{selected_scenario['sensitivity_low_gallons']:,.0f} gal",
-            )
-
-        with sensitivity_col2:
-            st.metric(
-                "Central",
-                f"{selected_scenario['sensitivity_central_gallons']:,.0f} gal",
-            )
-
-        with sensitivity_col3:
-            st.metric(
-                "High",
-                f"{selected_scenario['sensitivity_high_gallons']:,.0f} gal",
-            )
-
-        reuse_col1, reuse_col2 = st.columns(2)
-
-        with reuse_col1:
-
-            if st.button(
-                "Use as new scenario",
-                key="reuse_selected_scenario",
-                type="primary",
-                use_container_width=True,
-            ):
-
-                st.session_state.pending_scenario_reuse = {
-                    "area_ft2": float(
-                        selected_scenario["landscape_area_ft2"]
-                    ),
-                    "landscape_type": selected_scenario[
-                        "landscape_type"
-                    ],
-                    "weeks": int(
-                        selected_scenario["analysis_weeks"]
-                    ),
-                    "baseline_depth": float(
-                        selected_scenario["baseline_depth_inches"]
-                    ),
-                    "baseline_frequency": float(
-                        selected_scenario["baseline_events_per_week"]
-                    ),
-                    "scenario_depth": float(
-                        selected_scenario["scenario_depth_inches"]
-                    ),
-                    "scenario_frequency": float(
-                        selected_scenario["scenario_events_per_week"]
-                    ),
-                    "water_weight": int(
-                        selected_scenario["water_weight"]
-                    ),
-                    "cost_weight": int(
-                        selected_scenario["cost_weight"]
-                    ),
-                    "plant_health_weight": int(
-                        selected_scenario["plant_health_weight"]
-                    ),
-                }
-
-                st.session_state.selected_scenario = None
-                st.rerun()
-
-        with reuse_col2:
-
-            if st.button(
-                "Close scenario",
-                key="close_selected_scenario",
-                use_container_width=True,
-            ):
-                st.session_state.selected_scenario = None
-                st.rerun()
-        
-
-        st.divider()
-    try:
-        saved_scenarios = list_scenarios()
-
-    except Exception as exc:
-        saved_scenarios = []
-
-        st.error(
-            f"Saved scenarios could not be loaded: {exc}"
-        )
-    # -----------------------------------------------------
-    # SCENARIO COMPARISON SELECTORS
-    # -----------------------------------------------------
-
-    if len(saved_scenarios) >= 2:
-
-        scenario_options = {
-            f"{record['scenario_name']} · #{record['id']}": record
-            for record in saved_scenarios
-        }
-
-        option_names = list(
-            scenario_options.keys()
-        )
-
-        compare_col1, compare_col2 = st.columns(2)
-
-        with compare_col1:
-            compare_name_a = st.selectbox(
-                "Scenario A",
-                option_names,
-                index=0,
-                key="compare_scenario_a",
-            )
-
-        with compare_col2:
-            compare_name_b = st.selectbox(
-                "Scenario B",
-                option_names,
-                index=1,
-                key="compare_scenario_b",
-            )
-
-        scenario_a = scenario_options[
-            compare_name_a
-        ]
-
-        scenario_b = scenario_options[
-            compare_name_b
-        ]
-
-        if scenario_a["id"] == scenario_b["id"]:
-            st.warning(
-                "Choose two different scenarios to compare."
-            )
-
-        else:
-            st.success(
-                "Two scenarios selected. "
-                "Comparison is ready."
-            )
-        st.markdown("### Comparison")
-
-        comparison_left, comparison_right = st.columns(2)
-
-            # =============================================
-            # SCENARIO A
-            # =============================================
-
-        with comparison_left:
-
-                st.markdown(
-                    f"#### {scenario_a['scenario_name']}"
-                )
-
-                st.caption(
-                    f"{scenario_a['landscape_type']} · "
-                    f"{scenario_a['landscape_area_ft2']:,.0f} ft² · "
-                    f"{scenario_a['analysis_weeks']} weeks"
-                )
-
-                st.metric(
-                    "Baseline water use",
-                    f"{scenario_a['baseline_gallons']:,.0f} gal",
-                )
-
-                st.metric(
-                    "Proposed water use",
-                    f"{scenario_a['scenario_gallons']:,.0f} gal",
-                )
-
-                st.metric(
-                    "Modeled change",
-                    f"{scenario_a['percentage_change']:.1f}%",
-                )
-
-                st.caption(
-                    "Current watering · "
-                    f"{scenario_a['baseline_depth_inches']:.2f} in/event · "
-                    f"{scenario_a['baseline_events_per_week']:.0f}/week"
-                )
-
-                st.caption(
-                    "Proposed watering · "
-                    f"{scenario_a['scenario_depth_inches']:.2f} in/event · "
-                    f"{scenario_a['scenario_events_per_week']:.0f}/week"
-                )
-
-            # =============================================
-            # SCENARIO B
-            # =============================================
-
-        with comparison_right:
-
-                st.markdown(
-                    f"#### {scenario_b['scenario_name']}"
-                )
-
-                st.caption(
-                    f"{scenario_b['landscape_type']} · "
-                    f"{scenario_b['landscape_area_ft2']:,.0f} ft² · "
-                    f"{scenario_b['analysis_weeks']} weeks"
-                )
-
-                st.metric(
-                    "Baseline water use",
-                    f"{scenario_b['baseline_gallons']:,.0f} gal",
-                )
-
-                st.metric(
-                    "Proposed water use",
-                    f"{scenario_b['scenario_gallons']:,.0f} gal",
-                )
-
-                st.metric(
-                    "Modeled change",
-                    f"{scenario_b['percentage_change']:.1f}%",
-                )
-
-                st.caption(
-                    "Current watering · "
-                    f"{scenario_b['baseline_depth_inches']:.2f} in/event · "
-                    f"{scenario_b['baseline_events_per_week']:.0f}/week"
-                )
-
-                st.caption(
-                    "Proposed watering · "
-                    f"{scenario_b['scenario_depth_inches']:.2f} in/event · "
-                    f"{scenario_b['scenario_events_per_week']:.0f}/week"
-                )
-
-        st.markdown("#### Sensitivity")
-
-        sensitivity_a, sensitivity_b = st.columns(2)
-
-        with sensitivity_a:
-                st.caption(
-                    f"{scenario_a['scenario_name']} · "
-                    f"{scenario_a['sensitivity_low_gallons']:,.0f} – "
-                    f"{scenario_a['sensitivity_high_gallons']:,.0f} gal"
-                )
-
-        with sensitivity_b:
-                st.caption(
-                    f"{scenario_b['scenario_name']} · "
-                    f"{scenario_b['sensitivity_low_gallons']:,.0f} – "
-                    f"{scenario_b['sensitivity_high_gallons']:,.0f} gal"
-                )
-
-                # -----------------------------------------------------
-        # COMPARISON INSIGHTS
-        # -----------------------------------------------------
-
-        st.markdown("#### Insights & cautions")
-
-        comparison_message = comparison_insight(
-            name_a=scenario_a["scenario_name"],
-            percentage_a=scenario_a["percentage_change"],
-            name_b=scenario_b["scenario_name"],
-            percentage_b=scenario_b["percentage_change"],
-        )
-
-        if comparison_message is not None:
-            st.info(comparison_message)
-
-        insights_a = scenario_insights(
-            baseline_gallons=scenario_a["baseline_gallons"],
-            scenario_gallons=scenario_a["scenario_gallons"],
-            baseline_events_per_week=scenario_a[
-                "baseline_events_per_week"
-            ],
-            scenario_events_per_week=scenario_a[
-                "scenario_events_per_week"
-            ],
-        )
-
-        insights_b = scenario_insights(
-            baseline_gallons=scenario_b["baseline_gallons"],
-            scenario_gallons=scenario_b["scenario_gallons"],
-            baseline_events_per_week=scenario_b[
-                "baseline_events_per_week"
-            ],
-            scenario_events_per_week=scenario_b[
-                "scenario_events_per_week"
-            ],
-        )
-
-        insight_col1, insight_col2 = st.columns(2)
-
-        with insight_col1:
-
-            st.markdown(
-                f"**{scenario_a['scenario_name']}**"
-            )
-
-            for item in insights_a:
-
-                if item["level"] == "success":
-                    st.success(item["message"])
-
-                elif item["level"] == "warning":
-                    st.warning(item["message"])
-
-                else:
-                    st.info(item["message"])
-
-        with insight_col2:
-
-            st.markdown(
-                f"**{scenario_b['scenario_name']}**"
-            )
-
-            for item in insights_b:
-
-                if item["level"] == "success":
-                    st.success(item["message"])
-
-                elif item["level"] == "warning":
-                    st.warning(item["message"])
-
-                else:
-                    st.info(item["message"])
-
-        st.divider()
-
-    elif len(saved_scenarios) == 1:
-
-        st.info(
-            "Save at least one more scenario to enable comparison."
-        )
-    if not saved_scenarios:
-
-        st.markdown(
-            """
-<div class="ww-card">
-<div class="ww-card-title">No saved scenarios yet</div>
-<div class="ww-card-copy">
-Analyze a scenario and save it from the Results tab.
-Your saved analyses will appear here.
-</div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
+    if user is None:
+        st.info("Sign in or create an account to view and compare your saved scenarios.")
     else:
 
-        st.caption(
-            f"{len(saved_scenarios)} saved scenario"
-            f"{'' if len(saved_scenarios) == 1 else 's'}"
+        st.markdown(
+            '<div class="ww-section-label">YOUR SAVED ANALYSES</div>',
+            unsafe_allow_html=True,
         )
 
-        for scenario_record in saved_scenarios:
+        st.subheader("My scenarios")
 
-            scenario_id = scenario_record["id"]
-            scenario_name = scenario_record["scenario_name"]
+        st.write(
+            "Review scenarios you have saved to your WaterWise account."
+        )
+        st.markdown(
+            '<div class="ww-section-label">COMPARE</div>',
+            unsafe_allow_html=True,
+        )
 
-            baseline_gallons = (
-                scenario_record.get("baseline_gallons") or 0
-            )
+        st.subheader("Compare saved scenarios")
 
-            scenario_gallons = (
-                scenario_record.get("scenario_gallons") or 0
-            )
+        st.caption(
+            "Select two saved analyses to compare their assumptions "
+            "and modeled results."
+        )
+        selected_scenario = st.session_state.get(
+            "selected_scenario"
+        )
 
-            difference = (
-                scenario_record.get(
-                    "modeled_difference_gallons"
-                )
-                or 0
-            )
-
-            percentage = scenario_record.get(
-                "percentage_change"
-            )
-
-            created_at = scenario_record.get(
-                "created_at",
-                "",
-            )
+        if selected_scenario is not None:
 
             st.markdown(
-                f"""
-<div class="ww-card">
-<div class="ww-section-label">SAVED SCENARIO</div>
-<div class="ww-card-title">{scenario_name}</div>
-<div class="ww-card-copy">
-Saved {created_at[:10] if created_at else "—"}
-</div>
-</div>
-""",
+                '<div class="ww-section-label">OPEN SCENARIO</div>',
                 unsafe_allow_html=True,
             )
 
-            history_metric1, history_metric2, history_metric3 = (
-                st.columns(3)
+            st.subheader(
+                selected_scenario["scenario_name"]
             )
 
-            with history_metric1:
+            st.caption(
+                f"{selected_scenario['landscape_type']} · "
+                f"{selected_scenario['landscape_area_ft2']:,.0f} ft² · "
+                f"{selected_scenario['analysis_weeks']} weeks"
+            )
+
+            open_col1, open_col2 = st.columns(2)
+
+            with open_col1:
+                st.markdown("#### Current baseline")
+
                 st.metric(
-                    "Baseline",
-                    f"{baseline_gallons:,.0f} gal",
+                    "Modeled water use",
+                    f"{selected_scenario['baseline_gallons']:,.0f} gal",
                 )
 
-            with history_metric2:
-                st.metric(
-                    "Scenario",
-                    f"{scenario_gallons:,.0f} gal",
+                st.caption(
+                    f"{selected_scenario['baseline_depth_inches']:.2f} "
+                    "in/event · "
+                    f"{selected_scenario['baseline_events_per_week']:.0f} "
+                    "events/week"
                 )
 
-            with history_metric3:
+            with open_col2:
+                st.markdown("#### Proposed scenario")
 
+                st.metric(
+                    "Modeled water use",
+                    f"{selected_scenario['scenario_gallons']:,.0f} gal",
+                )
+
+                st.caption(
+                    f"{selected_scenario['scenario_depth_inches']:.2f} "
+                    "in/event · "
+                    f"{selected_scenario['scenario_events_per_week']:.0f} "
+                    "events/week"
+                )
+
+            st.markdown("#### Modeled change")
+
+            percentage = selected_scenario.get(
+                "percentage_change"
+            )
+
+            difference = selected_scenario.get(
+                "modeled_difference_gallons"
+            )
+
+            change_col1, change_col2 = st.columns(2)
+
+            with change_col1:
+                st.metric(
+                    "Difference",
+                    f"{difference:,.0f} gal",
+                )
+
+            with change_col2:
                 if percentage is not None:
                     st.metric(
-                        "Modeled change",
+                        "Percentage change",
                         f"{percentage:.1f}%",
                     )
 
-                else:
-                    st.metric(
-                        "Modeled difference",
-                        f"{difference:,.0f} gal",
-                    )
+            st.markdown("#### Scenario sensitivity")
 
-            st.caption(
-                f"{scenario_record['landscape_type']} · "
-                f"{scenario_record['landscape_area_ft2']:,.0f} ft² · "
-                f"{scenario_record['analysis_weeks']} weeks"
+            sensitivity_col1, sensitivity_col2, sensitivity_col3 = (
+                st.columns(3)
             )
-            action_col1, action_col2 = st.columns(2)
 
-            # ---------------------------------------------
-            # OPEN SAVED SCENARIO
-            # ---------------------------------------------
-
-            with action_col1:
-
-                if st.button(
-                    "Open scenario",
-                    key=f"open_scenario_{scenario_id}",
-                    use_container_width=True,
-                ):
-
-                    try:
-                        selected = get_scenario(
-                            scenario_id
-                        )
-
-                        if selected is None:
-                            st.error(
-                                "Scenario could not be found."
-                            )
-
-                        else:
-                            st.session_state.selected_scenario = (
-                                selected
-                            )
-
-                            st.success(
-                                f"Opened '{scenario_name}'."
-                            )
-
-                    except Exception as exc:
-                        st.error(
-                            f"Scenario could not be opened: {exc}"
-                        )
-            with action_col2:
-
-                if st.button(
-                    "Delete",
-                    key=f"delete_scenario_{scenario_id}",
-                    use_container_width=True,
-                ):
-                    st.session_state.scenario_pending_delete = scenario_id
-                    st.rerun()
-
-            # ---------------------------------------------
-            # DELETE CONFIRMATION
-            # ---------------------------------------------
-
-            if (
-                st.session_state.scenario_pending_delete
-                == scenario_id
-            ):
-
-                st.warning(
-                    f"Delete '{scenario_name}'? "
-                    "This action cannot be undone."
+            with sensitivity_col1:
+                st.metric(
+                    "Low",
+                    f"{selected_scenario['sensitivity_low_gallons']:,.0f} gal",
                 )
 
-                confirm_col1, confirm_col2 = st.columns(2)
+            with sensitivity_col2:
+                st.metric(
+                    "Central",
+                    f"{selected_scenario['sensitivity_central_gallons']:,.0f} gal",
+                )
 
-                with confirm_col1:
+            with sensitivity_col3:
+                st.metric(
+                    "High",
+                    f"{selected_scenario['sensitivity_high_gallons']:,.0f} gal",
+                )
+
+            reuse_col1, reuse_col2 = st.columns(2)
+
+            with reuse_col1:
+
+                if st.button(
+                    "Use as new scenario",
+                    key="reuse_selected_scenario",
+                    type="primary",
+                    use_container_width=True,
+                ):
+
+                    st.session_state.pending_scenario_reuse = {
+                        "area_ft2": float(
+                            selected_scenario["landscape_area_ft2"]
+                        ),
+                        "landscape_type": selected_scenario[
+                            "landscape_type"
+                        ],
+                        "weeks": int(
+                            selected_scenario["analysis_weeks"]
+                        ),
+                        "baseline_depth": float(
+                            selected_scenario["baseline_depth_inches"]
+                        ),
+                        "baseline_frequency": float(
+                            selected_scenario["baseline_events_per_week"]
+                        ),
+                        "scenario_depth": float(
+                            selected_scenario["scenario_depth_inches"]
+                        ),
+                        "scenario_frequency": float(
+                            selected_scenario["scenario_events_per_week"]
+                        ),
+                        "water_weight": int(
+                            selected_scenario["water_weight"]
+                        ),
+                        "cost_weight": int(
+                            selected_scenario["cost_weight"]
+                        ),
+                        "plant_health_weight": int(
+                            selected_scenario["plant_health_weight"]
+                        ),
+                    }
+
+                    st.session_state.selected_scenario = None
+                    st.rerun()
+
+            with reuse_col2:
+
+                if st.button(
+                    "Close scenario",
+                    key="close_selected_scenario",
+                    use_container_width=True,
+                ):
+                    st.session_state.selected_scenario = None
+                    st.rerun()
+
+
+            st.divider()
+        try:
+            saved_scenarios = list_scenarios()
+
+        except Exception as exc:
+            saved_scenarios = []
+
+            st.error(
+                f"Saved scenarios could not be loaded: {exc}"
+            )
+        # -----------------------------------------------------
+        # SCENARIO COMPARISON SELECTORS
+        # -----------------------------------------------------
+
+        if len(saved_scenarios) >= 2:
+
+            scenario_options = {
+                f"{record['scenario_name']} · #{record['id']}": record
+                for record in saved_scenarios
+            }
+
+            option_names = list(
+                scenario_options.keys()
+            )
+
+            compare_col1, compare_col2 = st.columns(2)
+
+            with compare_col1:
+                compare_name_a = st.selectbox(
+                    "Scenario A",
+                    option_names,
+                    index=0,
+                    key="compare_scenario_a",
+                )
+
+            with compare_col2:
+                compare_name_b = st.selectbox(
+                    "Scenario B",
+                    option_names,
+                    index=1,
+                    key="compare_scenario_b",
+                )
+
+            scenario_a = scenario_options[
+                compare_name_a
+            ]
+
+            scenario_b = scenario_options[
+                compare_name_b
+            ]
+
+            if scenario_a["id"] == scenario_b["id"]:
+                st.warning(
+                    "Choose two different scenarios to compare."
+                )
+
+            else:
+                st.success(
+                    "Two scenarios selected. "
+                    "Comparison is ready."
+                )
+            st.markdown("### Comparison")
+
+            comparison_left, comparison_right = st.columns(2)
+
+                # =============================================
+                # SCENARIO A
+                # =============================================
+
+            with comparison_left:
+
+                    st.markdown(
+                        f"#### {scenario_a['scenario_name']}"
+                    )
+
+                    st.caption(
+                        f"{scenario_a['landscape_type']} · "
+                        f"{scenario_a['landscape_area_ft2']:,.0f} ft² · "
+                        f"{scenario_a['analysis_weeks']} weeks"
+                    )
+
+                    st.metric(
+                        "Baseline water use",
+                        f"{scenario_a['baseline_gallons']:,.0f} gal",
+                    )
+
+                    st.metric(
+                        "Proposed water use",
+                        f"{scenario_a['scenario_gallons']:,.0f} gal",
+                    )
+
+                    st.metric(
+                        "Modeled change",
+                        f"{scenario_a['percentage_change']:.1f}%",
+                    )
+
+                    st.caption(
+                        "Current watering · "
+                        f"{scenario_a['baseline_depth_inches']:.2f} in/event · "
+                        f"{scenario_a['baseline_events_per_week']:.0f}/week"
+                    )
+
+                    st.caption(
+                        "Proposed watering · "
+                        f"{scenario_a['scenario_depth_inches']:.2f} in/event · "
+                        f"{scenario_a['scenario_events_per_week']:.0f}/week"
+                    )
+
+                # =============================================
+                # SCENARIO B
+                # =============================================
+
+            with comparison_right:
+
+                    st.markdown(
+                        f"#### {scenario_b['scenario_name']}"
+                    )
+
+                    st.caption(
+                        f"{scenario_b['landscape_type']} · "
+                        f"{scenario_b['landscape_area_ft2']:,.0f} ft² · "
+                        f"{scenario_b['analysis_weeks']} weeks"
+                    )
+
+                    st.metric(
+                        "Baseline water use",
+                        f"{scenario_b['baseline_gallons']:,.0f} gal",
+                    )
+
+                    st.metric(
+                        "Proposed water use",
+                        f"{scenario_b['scenario_gallons']:,.0f} gal",
+                    )
+
+                    st.metric(
+                        "Modeled change",
+                        f"{scenario_b['percentage_change']:.1f}%",
+                    )
+
+                    st.caption(
+                        "Current watering · "
+                        f"{scenario_b['baseline_depth_inches']:.2f} in/event · "
+                        f"{scenario_b['baseline_events_per_week']:.0f}/week"
+                    )
+
+                    st.caption(
+                        "Proposed watering · "
+                        f"{scenario_b['scenario_depth_inches']:.2f} in/event · "
+                        f"{scenario_b['scenario_events_per_week']:.0f}/week"
+                    )
+
+            st.markdown("#### Sensitivity")
+
+            sensitivity_a, sensitivity_b = st.columns(2)
+
+            with sensitivity_a:
+                    st.caption(
+                        f"{scenario_a['scenario_name']} · "
+                        f"{scenario_a['sensitivity_low_gallons']:,.0f} – "
+                        f"{scenario_a['sensitivity_high_gallons']:,.0f} gal"
+                    )
+
+            with sensitivity_b:
+                    st.caption(
+                        f"{scenario_b['scenario_name']} · "
+                        f"{scenario_b['sensitivity_low_gallons']:,.0f} – "
+                        f"{scenario_b['sensitivity_high_gallons']:,.0f} gal"
+                    )
+
+                    # -----------------------------------------------------
+            # COMPARISON INSIGHTS
+            # -----------------------------------------------------
+
+            st.markdown("#### Insights & cautions")
+
+            comparison_message = comparison_insight(
+                name_a=scenario_a["scenario_name"],
+                percentage_a=scenario_a["percentage_change"],
+                name_b=scenario_b["scenario_name"],
+                percentage_b=scenario_b["percentage_change"],
+            )
+
+            if comparison_message is not None:
+                st.info(comparison_message)
+
+            insights_a = scenario_insights(
+                baseline_gallons=scenario_a["baseline_gallons"],
+                scenario_gallons=scenario_a["scenario_gallons"],
+                baseline_events_per_week=scenario_a[
+                    "baseline_events_per_week"
+                ],
+                scenario_events_per_week=scenario_a[
+                    "scenario_events_per_week"
+                ],
+            )
+
+            insights_b = scenario_insights(
+                baseline_gallons=scenario_b["baseline_gallons"],
+                scenario_gallons=scenario_b["scenario_gallons"],
+                baseline_events_per_week=scenario_b[
+                    "baseline_events_per_week"
+                ],
+                scenario_events_per_week=scenario_b[
+                    "scenario_events_per_week"
+                ],
+            )
+
+            insight_col1, insight_col2 = st.columns(2)
+
+            with insight_col1:
+
+                st.markdown(
+                    f"**{scenario_a['scenario_name']}**"
+                )
+
+                for item in insights_a:
+
+                    if item["level"] == "success":
+                        st.success(item["message"])
+
+                    elif item["level"] == "warning":
+                        st.warning(item["message"])
+
+                    else:
+                        st.info(item["message"])
+
+            with insight_col2:
+
+                st.markdown(
+                    f"**{scenario_b['scenario_name']}**"
+                )
+
+                for item in insights_b:
+
+                    if item["level"] == "success":
+                        st.success(item["message"])
+
+                    elif item["level"] == "warning":
+                        st.warning(item["message"])
+
+                    else:
+                        st.info(item["message"])
+
+            st.divider()
+
+        elif len(saved_scenarios) == 1:
+
+            st.info(
+                "Save at least one more scenario to enable comparison."
+            )
+        if not saved_scenarios:
+
+            st.markdown(
+                """
+    <div class="ww-card">
+    <div class="ww-card-title">No saved scenarios yet</div>
+    <div class="ww-card-copy">
+    Analyze a scenario and save it from the Results tab.
+    Your saved analyses will appear here.
+    </div>
+    </div>
+    """,
+                unsafe_allow_html=True,
+            )
+
+        else:
+
+            st.caption(
+                f"{len(saved_scenarios)} saved scenario"
+                f"{'' if len(saved_scenarios) == 1 else 's'}"
+            )
+
+            for scenario_record in saved_scenarios:
+
+                scenario_id = scenario_record["id"]
+                scenario_name = scenario_record["scenario_name"]
+
+                baseline_gallons = (
+                    scenario_record.get("baseline_gallons") or 0
+                )
+
+                scenario_gallons = (
+                    scenario_record.get("scenario_gallons") or 0
+                )
+
+                difference = (
+                    scenario_record.get(
+                        "modeled_difference_gallons"
+                    )
+                    or 0
+                )
+
+                percentage = scenario_record.get(
+                    "percentage_change"
+                )
+
+                created_at = scenario_record.get(
+                    "created_at",
+                    "",
+                )
+
+                st.markdown(
+                    f"""
+    <div class="ww-card">
+    <div class="ww-section-label">SAVED SCENARIO</div>
+    <div class="ww-card-title">{scenario_name}</div>
+    <div class="ww-card-copy">
+    Saved {created_at[:10] if created_at else "—"}
+    </div>
+    </div>
+    """,
+                    unsafe_allow_html=True,
+                )
+
+                history_metric1, history_metric2, history_metric3 = (
+                    st.columns(3)
+                )
+
+                with history_metric1:
+                    st.metric(
+                        "Baseline",
+                        f"{baseline_gallons:,.0f} gal",
+                    )
+
+                with history_metric2:
+                    st.metric(
+                        "Scenario",
+                        f"{scenario_gallons:,.0f} gal",
+                    )
+
+                with history_metric3:
+
+                    if percentage is not None:
+                        st.metric(
+                            "Modeled change",
+                            f"{percentage:.1f}%",
+                        )
+
+                    else:
+                        st.metric(
+                            "Modeled difference",
+                            f"{difference:,.0f} gal",
+                        )
+
+                st.caption(
+                    f"{scenario_record['landscape_type']} · "
+                    f"{scenario_record['landscape_area_ft2']:,.0f} ft² · "
+                    f"{scenario_record['analysis_weeks']} weeks"
+                )
+                action_col1, action_col2 = st.columns(2)
+
+                # ---------------------------------------------
+                # OPEN SAVED SCENARIO
+                # ---------------------------------------------
+
+                with action_col1:
 
                     if st.button(
-                        "Cancel",
-                        key=f"cancel_delete_{scenario_id}",
-                        use_container_width=True,
-                    ):
-                        st.session_state.scenario_pending_delete = None
-                        st.rerun()
-
-                with confirm_col2:
-
-                    if st.button(
-                        "Yes, delete",
-                        key=f"confirm_delete_{scenario_id}",
-                        type="primary",
+                        "Open scenario",
+                        key=f"open_scenario_{scenario_id}",
                         use_container_width=True,
                     ):
 
                         try:
-                            deleted = delete_scenario(
+                            selected = get_scenario(
                                 scenario_id
                             )
 
-                            if deleted:
-                                st.session_state.scenario_pending_delete = None
-
-                                if (
-                                    st.session_state.selected_scenario
-                                    is not None
-                                    and st.session_state.selected_scenario.get("id")
-                                    == scenario_id
-                                ):
-                                    st.session_state.selected_scenario = None
-
-                                st.rerun()
+                            if selected is None:
+                                st.error(
+                                    "Scenario could not be found."
+                                )
 
                             else:
-                                st.error(
-                                    "Scenario could not be deleted."
+                                st.session_state.selected_scenario = (
+                                    selected
+                                )
+
+                                st.success(
+                                    f"Opened '{scenario_name}'."
                                 )
 
                         except Exception as exc:
                             st.error(
-                                f"Scenario could not be deleted: {exc}"
+                                f"Scenario could not be opened: {exc}"
                             )
+                with action_col2:
 
-            st.divider()
+                    if st.button(
+                        "Delete",
+                        key=f"delete_scenario_{scenario_id}",
+                        use_container_width=True,
+                    ):
+                        st.session_state.scenario_pending_delete = scenario_id
+                        st.rerun()
+
+                # ---------------------------------------------
+                # DELETE CONFIRMATION
+                # ---------------------------------------------
+
+                if (
+                    st.session_state.scenario_pending_delete
+                    == scenario_id
+                ):
+
+                    st.warning(
+                        f"Delete '{scenario_name}'? "
+                        "This action cannot be undone."
+                    )
+
+                    confirm_col1, confirm_col2 = st.columns(2)
+
+                    with confirm_col1:
+
+                        if st.button(
+                            "Cancel",
+                            key=f"cancel_delete_{scenario_id}",
+                            use_container_width=True,
+                        ):
+                            st.session_state.scenario_pending_delete = None
+                            st.rerun()
+
+                    with confirm_col2:
+
+                        if st.button(
+                            "Yes, delete",
+                            key=f"confirm_delete_{scenario_id}",
+                            type="primary",
+                            use_container_width=True,
+                        ):
+
+                            try:
+                                deleted = delete_scenario(
+                                    scenario_id
+                                )
+
+                                if deleted:
+                                    st.session_state.scenario_pending_delete = None
+
+                                    if (
+                                        st.session_state.selected_scenario
+                                        is not None
+                                        and st.session_state.selected_scenario.get("id")
+                                        == scenario_id
+                                    ):
+                                        st.session_state.selected_scenario = None
+
+                                    st.rerun()
+
+                                else:
+                                    st.error(
+                                        "Scenario could not be deleted."
+                                    )
+
+                            except Exception as exc:
+                                st.error(
+                                    f"Scenario could not be deleted: {exc}"
+                                )
+
+                st.divider()
             
 # =========================================================
 # TAB 4 — METHOD & LIMITATIONS

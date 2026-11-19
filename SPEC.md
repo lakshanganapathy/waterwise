@@ -25,7 +25,8 @@ WaterWise is designed for:
 - HOAs;
 - community groups.
 
-No account is required.
+No account is required to plan a scenario, view results, or download a CSV.
+An account is required only to save scenarios and access personal history.
 
 ---
 

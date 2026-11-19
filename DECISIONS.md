@@ -143,3 +143,13 @@ WaterWise v1.0.0 is a deployed portfolio prototype.
 The project demonstrates transparent modeling, sensitivity analysis,
 multi-criteria decision support, authentication, user-isolated cloud
 persistence, automated testing, documentation, and deployment.
+
+## 13. Demo Access and Account Ownership
+
+Scenario planning, results, and CSV export are available without an account.
+Authentication is required only for cloud saving and personal scenario
+history. Each user signs in with their own WaterWise account; saved records
+are scoped to that user through Supabase Row Level Security.
+
+The Supabase client is scoped to a Streamlit browser session because its
+authentication state is mutable and must not be shared across users.

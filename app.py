@@ -362,21 +362,64 @@ hr {
 
 @media (max-width: 768px) {
 
+    /* Page spacing */
     .block-container {
-        padding-left: 1rem;
-        padding-right: 1rem;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        padding-top: 1rem;
     }
 
+    /* Hero */
     .ww-hero {
-        padding: 25px 23px;
+        padding: 20px 18px;
+        border-radius: 22px;
     }
 
     .ww-hero-title {
-        font-size: 36px;
+        font-size: 30px;
+        line-height: 1.15;
     }
 
+    /* Results */
     .ww-result-value {
-        font-size: 36px;
+        font-size: 32px;
+        line-height: 1.15;
+    }
+
+    /* Tabs: allow horizontal scrolling instead of clipping */
+    div[data-baseweb="tab-list"] {
+        overflow-x: auto;
+        overflow-y: hidden;
+        flex-wrap: nowrap;
+        gap: 4px;
+        margin-bottom: 14px;
+        scrollbar-width: none;
+    }
+
+    div[data-baseweb="tab-list"]::-webkit-scrollbar {
+        display: none;
+    }
+
+    button[data-baseweb="tab"] {
+        flex: 0 0 auto;
+        min-width: max-content;
+        font-size: 14px;
+        padding-left: 12px;
+        padding-right: 12px;
+        white-space: nowrap;
+    }
+
+    /* Keep informational messages readable */
+    div[data-testid="stAlert"] {
+        font-size: 15px;
+        line-height: 1.45;
+    }
+
+    /* Buttons should fit the phone width */
+    div[data-testid="stButton"] button,
+    div[data-testid="stDownloadButton"] button {
+        width: 100%;
+        min-height: 46px;
     }
 }
 

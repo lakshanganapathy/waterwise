@@ -1,10 +1,12 @@
 # 💧 WaterWise
 
-## Live Application
+## 🌐 Live Interactive Application
 
-🌐 **[Launch WaterWise](https://waterwise-decision-support.streamlit.app/)**
+### **[Try WaterWise →](https://waterwise-decision-support.streamlit.app/)**
 
-WaterWise is deployed on Streamlit Community Cloud.
+Explore an outdoor water-conservation scenario, compare current and proposed modeled water use, run sensitivity analysis, and download the results.
+
+**No account is required** to use the planner, analyze a scenario, or download results.
 
 WaterWise is a multi-user web application for exploring outdoor water-conservation scenarios. Anyone can use the planner, view results, and download a CSV without an account. An account is required only to save scenarios and access personal history.
 
